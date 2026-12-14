@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,7 +43,8 @@ class NavigationTest {
     fun start() {
         val container = DefaultAppContainer(context, db, prefs, legacyPreferencesName = null)
         compose.setContent { CHSTheme { AppNavHost(container) } }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Profil personal").fetchSemanticsNodes().isNotEmpty() }
+        // Prima populare a bazei cu datele demonstrative poate dura pe un emulator rece.
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Profil personal").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @After
@@ -51,6 +55,31 @@ class NavigationTest {
 
     private fun waitFor(text: String, substring: Boolean = false) =
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun waterCanBeLoggedAndReviewedWithoutSensors() {
+        compose.onNodeWithText("Apă").performScrollTo().performClick()
+        waitFor("+ 250 ml")
+        repeat(2) { compose.onNodeWithText("+ 250 ml").performClick() }
+        waitFor("500")
+        compose.onNodeWithContentDescription("Perioada anterioară").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Astăzi").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithContentDescription("Opțiuni apă").performClick()
+        compose.onNodeWithText("Dimensiunea cănii").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("750")
+        compose.onNodeWithText("Salvează").performClick()
+        waitFor("+ 750 ml")
+        compose.onNodeWithText("+ 750 ml").performClick()
+        waitFor("750")
+        compose.onNodeWithContentDescription("Perioada următoare").performClick()
+        waitFor("500")
+        compose.onNodeWithContentDescription("Istoric apă").performClick()
+        waitFor("625 ml")
+        compose.onNodeWithText("Săptămâni").performClick()
+        compose.onNodeWithText("Luni").performClick()
+        compose.onNodeWithContentDescription("Înapoi").performClick()
+        waitFor("500")
+    }
 
     @Test
     fun homeShowsDeviceAndBothMetrics() {

@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.chs.domain.MeasurementState
 import com.example.chs.model.Metric
 import com.example.chs.ui.components.HeroSymbol
-import com.example.chs.ui.components.ScreenHeader
+import com.example.chs.ui.components.DetailScreen
 import com.example.chs.ui.components.accent
 import com.example.chs.ui.components.gradient
 import kotlin.math.roundToInt
@@ -74,8 +71,7 @@ fun PhonePulseScreen(
     val noContact = ui.noContact
     val signalLost = ui.signalLost
     val progress = ui.progress
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        ScreenHeader("Măsurare puls", onBack, accent = Metric.PULSE.accent)
+    DetailScreen("Măsurare puls", onBack, Metric.PULSE.accent, modifier, Alignment.CenterHorizontally) {
         Spacer(Modifier.height(24.dp))
         val beatMillis = (60_000 / ((state as? MeasurementState.Measuring)?.current ?: 75)).coerceIn(300, 1500)
         val beat = rememberInfiniteTransition(label = "beat").animateFloat(

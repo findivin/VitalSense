@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +27,7 @@ import com.example.chs.ble.ActivityLevel
 import com.example.chs.domain.ActivitySummary
 import com.example.chs.ui.components.GradientCard
 import com.example.chs.ui.components.IconBadge
-import com.example.chs.ui.components.ScreenHeader
+import com.example.chs.ui.components.DetailScreen
 import com.example.chs.ui.components.SectionLabel
 import com.example.chs.ui.components.StatusPill
 import com.example.chs.ui.components.SurfaceCard
@@ -61,8 +58,7 @@ private fun duration(seconds: Int): String =
 /** Activitatea fizica masurata de accelerometrul MPU6500. */
 @Composable
 fun ActivityScreen(state: ActivityUiState, onBack: () -> Unit, onConnect: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenHeader("Activitate", onBack, accent = ActivityAccent)
+    DetailScreen("Activitate", onBack, ActivityAccent, modifier) {
         Spacer(Modifier.height(8.dp))
 
         val summary = state.summary

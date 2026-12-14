@@ -8,15 +8,19 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -43,6 +47,7 @@ import com.example.chs.ui.measure.PhonePulseRoute
 import com.example.chs.ui.onboarding.OnboardingRoute
 import com.example.chs.ui.settings.SettingsRoute
 import com.example.chs.ui.temperature.TemperatureRoute
+import com.example.chs.ui.water.WaterRoute
 
 const val ARG_SOURCE = "source"
 
@@ -55,7 +60,8 @@ object Routes {
     const val DEVICE = "device"
     const val TEMPERATURE = "temperature"
     const val ACTIVITY = "activity"
-    const val HISTORY = "history/{${HistoryViewModel.ARG_METRIC}}"
+    const val WATER = "water"
+    const val HISTORY = "history/{${HistoryViewModel.ARG_METRIC}}?reminder={reminder}"
     const val MEASURE = "measure/{${HistoryViewModel.ARG_METRIC}}/{$ARG_SOURCE}"
 
     fun history(metric: Metric) = "history/${metric.name}"
@@ -87,6 +93,8 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
     startDestination: String = Routes.HOME,
     navController: NavHostController = rememberNavController(),
+    reminder: Metric? = null,
+    onReminderOpened: () -> Unit = {},
 ) {
     val factory = remember(container) { appViewModelFactory(container) }
     val backStack by navController.currentBackStackEntryAsState()
@@ -99,8 +107,20 @@ fun AppNavHost(
         launchSingleTop = true
         restoreState = true
     }
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = {
+        // O a doua apăsare în timpul tranziției nu trebuie să închidă și ecranul anterior.
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED &&
+            navController.previousBackStackEntry != null
+        ) navController.popBackStack()
+    }
     val openDevice: () -> Unit = { navController.navigate(Routes.DEVICE) }
+
+    LaunchedEffect(reminder, currentDestination) {
+        if (reminder != null && currentDestination != null && currentDestination.route != Routes.ONBOARDING) {
+            navController.navigate(Routes.history(reminder) + "?reminder=true")
+            onReminderOpened()
+        }
+    }
 
     CompositionLocalProvider(LocalAppContainer provides container) {
         Scaffold(
@@ -114,6 +134,11 @@ fun AppNavHost(
                                 onClick = { openTab(tab.route) },
                                 icon = { Icon(tab.icon, contentDescription = null) },
                                 label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                ),
                             )
                         }
                     }
@@ -136,9 +161,14 @@ fun AppNavHost(
                         viewModel = viewModel(factory = factory),
                         onOpenDevice = openDevice,
                         onOpenMetric = { navController.navigate(Routes.history(it)) },
+                        onOpenWater = { navController.navigate(Routes.WATER) },
                         onOpenTemperature = { navController.navigate(Routes.TEMPERATURE) },
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                     )
+                }
+
+                composable(Routes.WATER) {
+                    WaterRoute(viewModel(factory = factory), onBack = back)
                 }
 
                 composable(Routes.LIVE) {
@@ -176,10 +206,14 @@ fun AppNavHost(
 
                 composable(
                     Routes.HISTORY,
-                    arguments = listOf(navArgument(HistoryViewModel.ARG_METRIC) { type = NavType.StringType }),
-                ) {
+                    arguments = listOf(
+                        navArgument(HistoryViewModel.ARG_METRIC) { type = NavType.StringType },
+                        navArgument("reminder") { type = NavType.BoolType; defaultValue = false },
+                    ),
+                ) { entry ->
                     HistoryRoute(
                         viewModel = viewModel(factory = factory),
+                        showSources = entry.arguments?.getBoolean("reminder") == true,
                         onBack = back,
                         onMeasure = { metric, source -> navController.navigate(Routes.measure(metric, source)) },
                     )

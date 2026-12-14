@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -28,7 +25,7 @@ import com.example.chs.ui.components.GradientCard
 import com.example.chs.ui.components.HeroSymbol
 import com.example.chs.model.Metric
 import com.example.chs.domain.DeviceMeasureState
-import com.example.chs.ui.components.ScreenHeader
+import com.example.chs.ui.components.DetailScreen
 import com.example.chs.ui.components.StatusPill
 import com.example.chs.ui.components.accent
 import com.example.chs.ui.components.gradient
@@ -71,11 +68,7 @@ fun DeviceMeasurementScreen(
     onOpenDevice: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ScreenHeader("${metric.title} • VitalSense", onBack, accent = metric.accent)
+    DetailScreen("${metric.title} • VitalSense", onBack, metric.accent, modifier, Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
 
         if (!connected) {
@@ -93,7 +86,7 @@ fun DeviceMeasurementScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = DeviceAccent),
                 ) { Text("Conectează dispozitivul") }
             }
-            return@Column
+            return@DetailScreen
         }
 
         StatusPill("Conectat la VitalSense", metric.accent)

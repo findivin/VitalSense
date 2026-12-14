@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +49,9 @@ import com.example.chs.ui.components.IconBadge
 import com.example.chs.ui.components.LoadingBox
 import com.example.chs.ui.components.ProfilePicker
 import com.example.chs.ui.components.PulseChart
-import com.example.chs.ui.components.ScreenHeader
+import com.example.chs.ui.components.DetailScreen
+import com.example.chs.ui.components.ForwardIcon
+import com.example.chs.ui.components.PeriodArrow
 import com.example.chs.ui.components.SectionLabel
 import com.example.chs.ui.components.StatusPill
 import com.example.chs.ui.components.accent
@@ -72,6 +72,7 @@ fun HistoryRoute(
     viewModel: HistoryViewModel,
     onBack: () -> Unit,
     onMeasure: (Metric, Source) -> Unit,
+    showSources: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,6 +84,7 @@ fun HistoryRoute(
     }
     HistoryScreen(
         state = state,
+        showSources = showSources,
         permissionDenied = permissionDenied,
         onBack = onBack,
         onMeasure = { source ->
@@ -109,6 +111,7 @@ fun HistoryScreen(
     permissionDenied: Boolean,
     onBack: () -> Unit,
     onMeasure: (Source) -> Unit,
+    showSources: Boolean = false,
     onPeriod: (Period) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -123,17 +126,16 @@ fun HistoryScreen(
     val period = state.period
     val readings = state.readings
     val average = state.average?.toString() ?: "--"
-    var choosingSource by remember { mutableStateOf(false) }
+    var choosingSource by rememberSaveable { mutableStateOf(showSources) }
     if (choosingSource) {
         SourceDialog(metric, onDismiss = { choosingSource = false }, onChoose = { choosingSource = false; onMeasure(it) })
     }
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenHeader(metric.title, onBack, accent = metric.accent) {
-            Button(
-                onClick = { choosingSource = true },
-                colors = ButtonDefaults.buttonColors(containerColor = metric.accent, contentColor = Color.White),
-            ) { Text("+ Măsoară") }
-        }
+    DetailScreen(metric.title, onBack, metric.accent, modifier, action = {
+        Button(
+            onClick = { choosingSource = true },
+            colors = ButtonDefaults.buttonColors(containerColor = metric.accent, contentColor = Color.White),
+        ) { Text("+ Măsoară") }
+    }) {
         ProfilePicker(state.profiles, selected, onSelectProfile, onAddProfile)
         if (permissionDenied) {
             Text("Permisiunea pentru senzor este necesară. Activați-o în setările aplicației și încercați din nou.", color = MaterialTheme.colorScheme.error)
@@ -186,9 +188,9 @@ fun HistoryScreen(
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = onPrevious) { Text("‹", color = metric.accent, style = MaterialTheme.typography.titleLarge) }
+                    PeriodArrow(previous = true, onClick = onPrevious, tint = metric.accent)
                     Text("${start.format(romanianDate)} – ${end.format(romanianDate)}", textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onNext, enabled = state.canGoNext) { Text("›", color = if (state.canGoNext) metric.accent else MaterialTheme.colorScheme.outlineVariant, style = MaterialTheme.typography.titleLarge) }
+                    PeriodArrow(previous = false, onClick = onNext, enabled = state.canGoNext, tint = metric.accent)
                 }
                 Spacer(Modifier.height(16.dp))
                 if (state.countInPeriod == 0) Text("Nu există măsurători în această perioadă.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -238,7 +240,7 @@ private fun SourceDialog(metric: Metric, onDismiss: () -> Unit, onChoose: (Sourc
     val deviceConnected = connection is ConnectionState.Connected
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Măsoară ${metric.title.lowercase(romanian)} cu") },
+        title = { Text(if (metric == Metric.PULSE) "Măsoară pulsul" else "Măsoară SpO₂") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SourceOption(
@@ -277,7 +279,7 @@ private fun SourceOption(symbol: String, accent: Color, title: String, detail: S
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("›", style = MaterialTheme.typography.titleLarge, color = accent)
+            ForwardIcon(accent)
         }
     }
 }

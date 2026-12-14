@@ -10,8 +10,10 @@ import com.example.chs.ble.VitalSenseRepository
 import com.example.chs.data.MeasurementRepository
 import com.example.chs.data.ProfileRepository
 import com.example.chs.data.UserPreferencesRepository
+import com.example.chs.data.WaterRepository
 import com.example.chs.data.local.AppDatabase
 import com.example.chs.sensors.PhoneSensors
+import com.example.chs.reminders.ReminderScheduler
 
 /**
  * Injectarea dependentelor, facuta manual: un singur loc unde se construiesc
@@ -24,7 +26,9 @@ import com.example.chs.sensors.PhoneSensors
 interface AppContainer {
     val profiles: ProfileRepository
     val measurements: MeasurementRepository
+    val water: WaterRepository
     val preferences: UserPreferencesRepository
+    val reminders: ReminderScheduler
     val vitalSense: VitalSenseRepository
     val phoneSensors: PhoneSensors
 }
@@ -52,7 +56,9 @@ class DefaultAppContainer(
     }
 
     override val preferences by lazy { UserPreferencesRepository(dataStore) }
+    override val reminders by lazy { ReminderScheduler(appContext, preferences) }
     override val profiles by lazy { ProfileRepository(database.profileDao(), preferences) }
+    override val water by lazy { WaterRepository(database.waterDao(), profiles) }
     override val measurements by lazy { MeasurementRepository(database.measurementDao(), profiles) }
     override val vitalSense: VitalSenseRepository by lazy { VitalSenseRepository.get(appContext) }
     override val phoneSensors by lazy { PhoneSensors(appContext) }

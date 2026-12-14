@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,7 +43,8 @@ import com.example.chs.ui.components.IconBadge
 import com.example.chs.ui.components.SurfaceCard
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MonitorHeart
-import com.example.chs.ui.components.ScreenHeader
+import com.example.chs.ui.components.DetailScreen
+import com.example.chs.ui.components.ForwardIcon
 import com.example.chs.ui.components.StatusPill
 import com.example.chs.ui.theme.ActivityAccent
 import com.example.chs.ui.theme.DeviceAccent
@@ -76,8 +74,7 @@ fun DeviceScreen(
         if (hasPermissions) viewModel.scan()
     }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenHeader("Dispozitiv VitalSense", onBack, accent = DeviceAccent)
+    DetailScreen("Dispozitiv VitalSense", onBack, DeviceAccent, modifier) {
         Spacer(Modifier.height(8.dp))
 
         if (!hasPermissions) {
@@ -93,7 +90,7 @@ fun DeviceScreen(
                     Text("Permite Bluetooth")
                 }
             }
-            return@Column
+            return@DetailScreen
         }
 
         StatusCard(
@@ -118,7 +115,7 @@ fun DeviceScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text("›", style = MaterialTheme.typography.headlineSmall, color = DeviceAccent)
+                        ForwardIcon(DeviceAccent)
                     }
                 }
             }
@@ -233,7 +230,8 @@ private fun DeviceList(devices: List<FoundDevice>, scanning: Boolean, onConnect:
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text("Conectează ›", color = DeviceAccent, style = MaterialTheme.typography.labelLarge)
+                Text("Conectează", color = DeviceAccent, style = MaterialTheme.typography.labelLarge)
+                ForwardIcon(DeviceAccent)
             }
         }
     }

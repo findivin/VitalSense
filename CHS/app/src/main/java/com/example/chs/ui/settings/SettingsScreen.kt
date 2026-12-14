@@ -1,6 +1,8 @@
 package com.example.chs.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.chs.ble.ConnectionState
 import com.example.chs.data.ThemeMode
 import com.example.chs.model.Profile
+import com.example.chs.domain.Reminder
 import com.example.chs.ui.components.IconBadge
 import com.example.chs.ui.components.LoadingBox
 import com.example.chs.ui.components.ProfilePicker
@@ -67,6 +70,8 @@ fun SettingsRoute(
         onRenameProfile = viewModel::renameProfile,
         onOpenDevice = onOpenDevice,
         onDisconnect = viewModel::disconnectDevice,
+        onUpdateReminder = viewModel::updateReminder,
+        onRefreshReminders = viewModel::refreshReminders,
         onReplayOnboarding = { viewModel.replayOnboarding(onReplayOnboarding) },
         modifier = modifier,
     )
@@ -83,6 +88,8 @@ fun SettingsScreen(
     onRenameProfile: (Profile, String) -> Unit,
     onOpenDevice: () -> Unit,
     onDisconnect: () -> Unit,
+    onUpdateReminder: (Reminder?, Reminder?) -> Unit,
+    onRefreshReminders: () -> Unit,
     onReplayOnboarding: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -115,6 +122,8 @@ fun SettingsScreen(
                 )
             }
         }
+
+        ReminderSettings(state.reminders, onUpdateReminder, onRefreshReminders)
 
         SectionLabel("Aspect")
         SurfaceCard {
@@ -158,10 +167,9 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Row {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onOpenDevice) { Text("Gestionează conexiunea") }
                 if (connected) {
-                    Spacer(Modifier.width(8.dp))
                     TextButton(onClick = onDisconnect) { Text("Deconectează") }
                 }
             }

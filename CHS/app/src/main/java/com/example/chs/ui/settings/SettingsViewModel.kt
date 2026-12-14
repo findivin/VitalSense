@@ -8,6 +8,8 @@ import com.example.chs.data.ProfileRepository
 import com.example.chs.data.ThemeMode
 import com.example.chs.data.UserPreferencesRepository
 import com.example.chs.model.Profile
+import com.example.chs.domain.Reminder
+import com.example.chs.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -19,12 +21,14 @@ data class SettingsUiState(
     val selected: Profile? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val device: ConnectionState = ConnectionState.Idle,
+    val reminders: List<Reminder> = emptyList(),
 )
 
 class SettingsViewModel(
     private val preferences: UserPreferencesRepository,
     private val profiles: ProfileRepository,
     private val vitalSense: VitalSenseRepository,
+    private val scheduler: ReminderScheduler,
 ) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(
@@ -32,6 +36,7 @@ class SettingsViewModel(
         profiles.selectedProfile,
         preferences.themeMode,
         vitalSense.connectionState,
+        preferences.reminders,
         ::SettingsUiState,
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -53,6 +58,9 @@ class SettingsViewModel(
     }
 
     fun disconnectDevice() = vitalSense.disconnect()
+
+    fun updateReminder(old: Reminder?, new: Reminder?) = scheduler.update(old, new)
+    fun refreshReminders() = scheduler.refresh()
 
     /** Afiseaza din nou ghidul de inceput; [onDone] e apelat dupa salvare. */
     fun replayOnboarding(onDone: () -> Unit) {

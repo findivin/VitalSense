@@ -7,6 +7,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.chs.data.local.AppDatabase
 import com.example.chs.data.local.MeasurementEntity
 import com.example.chs.data.local.ProfileEntity
+import com.example.chs.data.local.WaterEntry
+import com.example.chs.data.local.WaterSettings
 import com.example.chs.model.Metric
 import com.example.chs.model.Source
 import kotlinx.coroutines.flow.first
@@ -72,6 +74,35 @@ class AppDatabaseTest {
             assertEquals(61, db.measurementDao().observe(2, Metric.PULSE).first().single().value)
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun waterSurvivesReopeningAndIsIsolatedByProfileAndDay() = runTest {
+        createLegacyVersion4()
+        val db = AppDatabase.build(context, name)
+        val settings = WaterSettings(1, goal = 1800, cup = 300)
+        try {
+            val water = db.waterDao()
+            water.save(settings)
+            for (id in listOf(1L, 1L, 2L)) water.add(WaterEntry(profileId = id, day = 5, minute = 60, ml = 250))
+            water.add(WaterEntry(profileId = 1, day = 6, minute = 60, ml = 300))
+        } finally {
+            db.close()
+        }
+        val reopened = AppDatabase.build(context, name)
+        try {
+            val water = reopened.waterDao()
+            assertEquals(settings, water.settings(1).first())
+            assertEquals(null, water.settings(2).first())
+            assertEquals(mapOf(5L to 500, 6L to 300), water.totals(1).first().associate { it.day to it.total })
+            water.remove(water.entries(1, 5).first().first())
+            assertEquals(1, water.entries(1, 5).first().size)
+            reopened.openHelper.writableDatabase.execSQL("DELETE FROM profiles WHERE id = 1")
+            assertTrue(water.totals(1).first().isEmpty())
+            assertEquals(250, water.totals(2).first().single().total)
+        } finally {
+            reopened.close()
         }
     }
 

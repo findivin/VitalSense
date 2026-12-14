@@ -2,6 +2,8 @@ package com.example.chs.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,7 @@ import com.example.chs.model.Metric
 import com.example.chs.model.Profile
 import com.example.chs.model.Reading
 import com.example.chs.ui.components.IconBadge
+import com.example.chs.ui.components.ForwardIcon
 import com.example.chs.ui.components.LoadingBox
 import com.example.chs.ui.components.ProfilePicker
 import com.example.chs.ui.components.SectionLabel
@@ -41,6 +44,7 @@ import com.example.chs.ui.components.symbol
 import com.example.chs.ui.theme.ActivityAccent
 import com.example.chs.ui.theme.DeviceAccent
 import com.example.chs.ui.theme.TempAccent
+import com.example.chs.ui.water.WaterCard
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Bluetooth
@@ -60,6 +64,7 @@ fun HomeRoute(
     onOpenMetric: (Metric) -> Unit,
     onOpenTemperature: () -> Unit,
     onOpenActivity: () -> Unit,
+    onOpenWater: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -71,6 +76,7 @@ fun HomeRoute(
         onOpenMetric = onOpenMetric,
         onOpenTemperature = onOpenTemperature,
         onOpenActivity = onOpenActivity,
+        onOpenWater = onOpenWater,
         modifier = modifier,
     )
 }
@@ -85,6 +91,7 @@ fun HomeScreen(
     onOpenMetric: (Metric) -> Unit,
     onOpenTemperature: () -> Unit = {},
     onOpenActivity: () -> Unit = {},
+    onOpenWater: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val selected = state.selected ?: return LoadingBox(modifier)
@@ -104,7 +111,7 @@ fun HomeScreen(
         DeviceCard(state.device, state.vitals, onOpenDevice)
         Spacer(Modifier.height(12.dp))
         val vitals = state.vitals.takeIf { state.device is ConnectionState.Connected }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MiniCard(
                 icon = Icons.Rounded.Thermostat,
                 accent = TempAccent,
@@ -124,10 +131,12 @@ fun HomeScreen(
         }
 
         SectionLabel("Măsurători")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MetricCard(Metric.PULSE, state.latestPulse, Modifier.weight(1f)) { onOpenMetric(Metric.PULSE) }
             MetricCard(Metric.OXYGEN, state.latestOxygen, Modifier.weight(1f)) { onOpenMetric(Metric.OXYGEN) }
         }
+        Spacer(Modifier.height(12.dp))
+        state.water?.let { WaterCard(it, onOpenWater) }
         Spacer(Modifier.height(20.dp))
         Text(
             "Măsurătorile sunt orientative și nu reprezintă un diagnostic medical.",
@@ -156,7 +165,7 @@ fun DeviceCard(state: ConnectionState, vitals: VitalsPacket?, onClick: () -> Uni
                 Text("VitalSense", style = MaterialTheme.typography.titleMedium)
                 Text("Bluetooth • senzori purtabili", style = MaterialTheme.typography.bodySmall, color = muted)
             }
-            Text("›", style = MaterialTheme.typography.headlineMedium, color = muted)
+            ForwardIcon(muted)
         }
         Spacer(Modifier.height(14.dp))
         val label = when (state) {
@@ -185,7 +194,7 @@ fun DeviceCard(state: ConnectionState, vitals: VitalsPacket?, onClick: () -> Uni
 fun MetricCard(metric: Metric, latest: Reading?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.fillMaxHeight(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -193,7 +202,7 @@ fun MetricCard(metric: Metric, latest: Reading?, modifier: Modifier = Modifier, 
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             IconBadge(metric.symbol, metric.accent)
             Spacer(Modifier.height(14.dp))
-            Text(metric.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(metric.title, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             if (latest == null) {
                 Text("--", style = MaterialTheme.typography.headlineMedium, color = metric.accent)
@@ -218,7 +227,7 @@ fun MetricCard(metric: Metric, latest: Reading?, modifier: Modifier = Modifier, 
 private fun MiniCard(icon: ImageVector, accent: Color, title: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.fillMaxHeight(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),

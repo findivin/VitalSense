@@ -3,13 +3,10 @@ package com.example.chs.ui.temperature
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +22,7 @@ import com.example.chs.domain.TemperatureSummary
 import com.example.chs.domain.skinTemperatureLabel
 import com.example.chs.ui.components.GradientCard
 import com.example.chs.ui.components.IconBadge
-import com.example.chs.ui.components.ScreenHeader
+import com.example.chs.ui.components.DetailScreen
 import com.example.chs.ui.components.SectionLabel
 import com.example.chs.ui.components.StatCell
 import com.example.chs.ui.components.StatusPill
@@ -48,8 +45,7 @@ private fun celsius(value: Float?) = value?.let { String.format(romanian, "%.1f"
 /** Temperatura pielii masurata de DS18B20: valoarea curenta, evolutia si explicatii. */
 @Composable
 fun TemperatureScreen(state: TemperatureUiState, onBack: () -> Unit, onConnect: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenHeader("Temperatura pielii", onBack, accent = TempAccent)
+    DetailScreen("Temperatura pielii", onBack, TempAccent, modifier) {
         Spacer(Modifier.height(8.dp))
 
         val summary = state.summary

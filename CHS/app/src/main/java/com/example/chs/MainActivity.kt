@@ -1,6 +1,12 @@
 package com.example.chs
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.chs.model.Metric
+import com.example.chs.reminders.OPEN_REMINDER
+import com.example.chs.reminders.reminderMetric
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,6 +23,12 @@ import com.example.chs.ui.navigation.Routes
 import com.example.chs.ui.theme.CHSTheme
 
 class MainActivity : ComponentActivity() {
+    private var reminder by mutableStateOf<Metric?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_REMINDER) reminder = intent.reminderMetric()
+    }
 
     private val container by lazy { (application as CHSApplication).container }
     private val mainViewModel: MainViewModel by viewModels { appViewModelFactory(container) }
@@ -25,6 +37,8 @@ class MainActivity : ComponentActivity() {
         // Splash Screen (API-ul Android 12+): ramane pe ecran pana citim setarile
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.action == OPEN_REMINDER) reminder = intent.reminderMetric()
+        container.reminders.refresh()
         splash.setKeepOnScreenCondition { mainViewModel.state.value == null }
         enableEdgeToEdge()
 
@@ -39,6 +53,8 @@ class MainActivity : ComponentActivity() {
             CHSTheme(darkTheme = dark) {
                 AppNavHost(
                     container = container,
+                    reminder = reminder,
+                    onReminderOpened = { reminder = null },
                     startDestination = if (state.onboardingDone) Routes.HOME else Routes.ONBOARDING,
                 )
             }

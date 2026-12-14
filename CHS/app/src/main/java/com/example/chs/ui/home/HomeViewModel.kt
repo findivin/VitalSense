@@ -7,6 +7,8 @@ import com.example.chs.ble.VitalSenseRepository
 import com.example.chs.ble.VitalsPacket
 import com.example.chs.data.MeasurementRepository
 import com.example.chs.data.ProfileRepository
+import com.example.chs.data.WaterLog
+import com.example.chs.data.WaterRepository
 import com.example.chs.model.Metric
 import com.example.chs.model.Profile
 import com.example.chs.model.Reading
@@ -24,22 +26,24 @@ data class HomeUiState(
     val latestOxygen: Reading? = null,
     val device: ConnectionState = ConnectionState.Idle,
     val vitals: VitalsPacket? = null,
+    val water: WaterLog? = null,
 )
 
 class HomeViewModel(
     private val profiles: ProfileRepository,
     measurements: MeasurementRepository,
     vitalSense: VitalSenseRepository,
+    water: WaterRepository,
 ) : ViewModel() {
 
     val state: StateFlow<HomeUiState> = combine(
         profiles.profiles,
-        profiles.selectedProfile,
+        combine(profiles.selectedProfile, water.log, ::Pair),
         combine(measurements.observeLatest(Metric.PULSE), measurements.observeLatest(Metric.OXYGEN), ::Pair),
         vitalSense.connectionState,
         vitalSense.latestVitals,
-    ) { list, selected, (pulse, oxygen), device, vitals ->
-        HomeUiState(list, selected, pulse, oxygen, device, vitals)
+    ) { list, (selected, log), (pulse, oxygen), device, vitals ->
+        HomeUiState(list, selected, pulse, oxygen, device, vitals, log.takeIf { it.settings.profileId == selected.id })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     fun selectProfile(profile: Profile) {

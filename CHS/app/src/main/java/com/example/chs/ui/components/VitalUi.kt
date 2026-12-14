@@ -6,6 +6,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -27,10 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -112,17 +116,53 @@ fun ScreenHeader(
     action: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(accent.copy(alpha = 0.14f))
-                .clickable(onClick = onBack, role = Role.Button, onClickLabel = "Înapoi")
-                .clearAndSetSemantics { contentDescription = "Înapoi"; role = Role.Button },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("‹", color = accent, style = MaterialTheme.typography.headlineMedium)
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Box(Modifier.size(44.dp).background(accent.copy(alpha = 0.14f), CircleShape),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.ChevronLeft, "Înapoi", Modifier.size(28.dp), tint = accent)
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.weight(1f).padding(end = 4.dp).semantics { heading() })
         action()
+    }
+}
+
+/** Antetul rămâne accesibil când se derulează conținutul. */
+@Composable
+fun DetailScreen(
+    title: String,
+    onBack: () -> Unit,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    action: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        ScreenHeader(title, onBack, accent, action)
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
+            horizontalAlignment = horizontalAlignment,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun ForwardIcon(tint: Color) {
+    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tint)
+}
+
+@Composable
+fun PeriodArrow(previous: Boolean, onClick: () -> Unit, enabled: Boolean = true, tint: Color = MaterialTheme.colorScheme.onSurface) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            if (previous) Icons.Rounded.ChevronLeft else Icons.Rounded.ChevronRight,
+            if (previous) "Perioada anterioară" else "Perioada următoare",
+            tint = if (enabled) tint else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+        )
     }
 }
 
