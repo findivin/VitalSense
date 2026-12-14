@@ -47,6 +47,11 @@ class SettingsViewModel(
         viewModelScope.launch { profiles.add(name, age, description) }
     }
 
+    fun renameProfile(profile: Profile, name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { profiles.rename(profile, name) }
+    }
+
     fun disconnectDevice() = vitalSense.disconnect()
 
     /** Afiseaza din nou ghidul de inceput; [onDone] e apelat dupa salvare. */

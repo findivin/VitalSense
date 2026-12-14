@@ -22,9 +22,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -158,12 +157,15 @@ fun HistoryScreen(
         }
         Spacer(Modifier.height(16.dp))
 
-        TabRow(
+        SecondaryTabRow(
             selectedTabIndex = period.ordinal,
             containerColor = Color.Transparent,
             contentColor = metric.accent,
-            indicator = { positions ->
-                TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(positions[period.ordinal]), color = metric.accent)
+            indicator = {
+                TabRowDefaults.SecondaryIndicator(
+                    Modifier.tabIndicatorOffset(period.ordinal, matchContentSize = false),
+                    color = metric.accent,
+                )
             },
         ) {
             Period.entries.forEach { item ->

@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattConnectionSettings
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
@@ -200,7 +201,17 @@ class VitalSenseBleClient(context: Context) {
     private fun openGatt(address: String) {
         val device: BluetoothDevice = adapter?.getRemoteDevice(address) ?: return
         closeGatt()
-        gatt = device.connectGatt(appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        gatt = if (Build.VERSION.SDK_INT >= 37) {
+            val settings = BluetoothGattConnectionSettings.Builder()
+                .setAutoConnectEnabled(false)
+                .setTransport(BluetoothDevice.TRANSPORT_LE)
+                .build()
+            // Executor direct: callback-urile ruleaza pe thread-ul binder, ca la API-ul vechi
+            device.connectGatt(settings, { it.run() }, gattCallback)
+        } else {
+            @Suppress("DEPRECATION")
+            device.connectGatt(appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        }
     }
 
     private fun closeGatt() {

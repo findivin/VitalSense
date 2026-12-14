@@ -32,4 +32,6 @@ class ProfileRepository(
         preferences.setSelectedProfileId(id)
         return id
     }
+
+    suspend fun rename(profile: Profile, name: String) = dao.rename(profile.id, name.trim())
 }

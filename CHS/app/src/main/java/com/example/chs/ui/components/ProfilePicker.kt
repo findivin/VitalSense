@@ -1,9 +1,6 @@
 package com.example.chs.ui.components
 
 import com.example.chs.model.Profile
-import com.example.chs.ui.theme.HeroGradient
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.CircleShape
@@ -47,10 +44,10 @@ fun ProfilePicker(profiles: List<Profile>, selected: Profile, onSelect: (Profile
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(Brush.linearGradient(HeroGradient)),
+                Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(selected.name.take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.titleSmall)
+                Text(selected.name.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleSmall)
             }
             Spacer(Modifier.width(10.dp))
             Text(selected.name, style = MaterialTheme.typography.titleSmall)
@@ -73,6 +70,19 @@ fun ProfilePicker(profiles: List<Profile>, selected: Profile, onSelect: (Profile
         onAdd(name, age, description)
         adding = false
     })
+}
+
+@Composable
+fun RenameProfileDialog(currentName: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+    var name by remember { mutableStateOf(currentName) }
+    val valid = name.isNotBlank() && name.trim() != currentName
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Schimbă numele profilului") },
+        text = { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nume") }, singleLine = true) },
+        confirmButton = { TextButton(enabled = valid, onClick = { onRename(name.trim()) }) { Text("Salvează") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Anulează") } },
+    )
 }
 
 @Composable

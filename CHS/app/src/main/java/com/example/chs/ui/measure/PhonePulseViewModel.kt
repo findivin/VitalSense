@@ -29,7 +29,8 @@ data class PhonePulseUiState(
     val measurement: MeasurementState = MeasurementState.WaitingForFinger,
     val progress: Float = 0f,
     val listening: Boolean = false,
-    val noContact: Boolean = false,
+    /** Pana cand senzorul raporteaza contact, cerem utilizatorului sa puna degetul. */
+    val noContact: Boolean = true,
     val signalLost: Boolean = false,
     val error: String? = null,
     val canRetry: Boolean = true,
@@ -52,7 +53,7 @@ class PhonePulseViewModel(
     private var latestBpm: Int? = null
     private var latestAt = 0L
     private var contactSince: Long? = null
-    private var waitStart = 0L
+    private var lastContactAt = 0L
 
     init { start() }
 
@@ -61,7 +62,7 @@ class PhonePulseViewModel(
         session.reset()
         latestBpm = null
         contactSince = null
-        waitStart = clock()
+        lastContactAt = 0L
         _state.value = PhonePulseUiState()
 
         if (!sensors.hasHeartRate) {
@@ -103,13 +104,21 @@ class PhonePulseViewModel(
     private fun onEvent(event: HeartRateEvent) {
         if (event.accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT) {
             contactSince = null
+            lastContactAt = 0L
             latestBpm = null
             _state.update { it.copy(noContact = true) }
             return
         }
-        if (contactSince == null) contactSince = clock()
+        val now = clock()
         val value = event.bpm
-        if (event.accuracy != SensorManager.SENSOR_STATUS_UNRELIABLE && value.isFinite() && value in 30f..220f) {
+        val valid = event.accuracy != SensorManager.SENSOR_STATUS_UNRELIABLE && value.isFinite() && value in 30f..220f
+        // Senzorul S10 trimite un singur eveniment (0 bpm, nesigur) imediat dupa pornire, chiar fara deget.
+        // Consideram ca degetul e pe senzor doar la o valoare valida sau la al doilea eveniment consecutiv.
+        val streaming = lastContactAt != 0L && now - lastContactAt < STALE_NANOS
+        lastContactAt = now
+        if (contactSince == null && (valid || streaming)) contactSince = now
+        if (contactSince == null) return
+        if (valid) {
             val bpm = value.roundToInt()
             latestBpm = bpm
             latestAt = clock()
@@ -128,17 +137,18 @@ class PhonePulseViewModel(
         val bpm = latestBpm?.takeIf { now - latestAt < STALE_NANOS }
         val measurement = session.update(now, bpm?.toFloat())
         val lost = session.signalLost
-        if (lost || _state.value.noContact) {
-            contactSince = null
-            waitStart = now
+        // Senzorul nu a mai trimis nimic de contact de ceva vreme: degetul a fost ridicat
+        val contact = contactSince != null && now - lastContactAt < STALE_NANOS
+        if (!contact || lost) contactSince = null
+        val since = contactSince
+        val progress = when {
+            measurement is MeasurementState.Done -> 1f
+            measurement is MeasurementState.Measuring -> pulseProgress(null, measurement.progress)
+            // Degetul e pe senzor, dar inca fara valoare: bara avanseaza doar cat exista contact
+            since != null -> pulseProgress(now - since, null)
+            else -> 0f
         }
-        val progress = when (measurement) {
-            is MeasurementState.Measuring -> pulseProgress(null, measurement.progress)
-            is MeasurementState.Done -> 1f
-            // Fara valoare inca, dar degetul e pe senzor: bara avanseaza oricum
-            else -> pulseProgress(now - (contactSince ?: waitStart), null)
-        }
-        _state.update { it.copy(measurement = measurement, signalLost = lost, progress = progress) }
+        _state.update { it.copy(measurement = measurement, signalLost = lost, progress = progress, noContact = !contact) }
         return measurement is MeasurementState.Done || measurement is MeasurementState.TimedOut
     }
 

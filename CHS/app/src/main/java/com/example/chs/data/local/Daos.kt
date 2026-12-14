@@ -14,6 +14,9 @@ interface ProfileDao {
 
     @Insert
     suspend fun insert(profile: ProfileEntity): Long
+
+    @Query("UPDATE profiles SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
 }
 
 @Dao

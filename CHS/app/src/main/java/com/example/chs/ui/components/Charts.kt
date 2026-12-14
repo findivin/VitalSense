@@ -46,7 +46,7 @@ fun PulseChart(buckets: List<PulseBucket>, period: Period, metric: Metric = Metr
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val formatter = when (period) {
         Period.DAYS, Period.WEEKS -> DateTimeFormatter.ofPattern("d/M")
-        Period.MONTHS -> DateTimeFormatter.ofPattern("MMM", Locale("ro", "RO"))
+        Period.MONTHS -> DateTimeFormatter.ofPattern("MMM", Locale.forLanguageTag("ro-RO"))
     }
     Row(Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {

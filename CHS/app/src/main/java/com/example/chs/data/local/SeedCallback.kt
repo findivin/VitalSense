@@ -17,7 +17,26 @@ object SeedCallback : RoomDatabase.Callback() {
 
     override fun onCreate(db: SupportSQLiteDatabase) = seed(db)
 
-    override fun onDestructiveMigration(db: SupportSQLiteDatabase) = seed(db)
+    // Room apeleaza onDestructiveMigration dupa ce sterge tabelele, dar inainte sa le recreeze,
+    // asa ca populam abia in onOpen, cand tabelele exista din nou.
+    @Volatile
+    private var seedAfterDestructiveMigration = false
+
+    override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
+        seedAfterDestructiveMigration = true
+    }
+
+    override fun onOpen(db: SupportSQLiteDatabase) {
+        if (!seedAfterDestructiveMigration) return
+        seedAfterDestructiveMigration = false
+        db.beginTransaction()
+        try {
+            seed(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     private fun seed(db: SupportSQLiteDatabase) {
         insertProfile(db, "Profil personal", null, "", isSample = false)

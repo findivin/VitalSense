@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.chs.ble.ConnectionState
@@ -27,25 +28,24 @@ import com.example.chs.ble.VitalsPacket
 import com.example.chs.model.Metric
 import com.example.chs.model.Profile
 import com.example.chs.model.Reading
-import com.example.chs.ui.components.GradientCard
 import com.example.chs.ui.components.IconBadge
 import com.example.chs.ui.components.LoadingBox
 import com.example.chs.ui.components.ProfilePicker
 import com.example.chs.ui.components.SectionLabel
 import com.example.chs.ui.components.StatusPill
+import com.example.chs.ui.components.SurfaceCard
 import com.example.chs.ui.components.accent
 import com.example.chs.ui.components.romanianDate
 import com.example.chs.ui.components.romanian
 import com.example.chs.ui.components.symbol
 import com.example.chs.ui.theme.ActivityAccent
-import com.example.chs.ui.theme.DeviceGradient
+import com.example.chs.ui.theme.DeviceAccent
 import com.example.chs.ui.theme.TempAccent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.chs.ui.theme.HeroGradient
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -89,18 +89,15 @@ fun HomeScreen(
 ) {
     val selected = state.selected ?: return LoadingBox(modifier)
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        GradientCard(HeroGradient) {
-            Text(greeting(), style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.85f))
-            Text(selected.name, style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", romanian))
-                    .replaceFirstChar { it.titlecase(romanian) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.85f),
-            )
-        }
-        Spacer(Modifier.height(8.dp))
+        Text(
+            LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", romanian))
+                .replaceFirstChar { it.titlecase(romanian) },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(greeting(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
         ProfilePicker(state.profiles, selected, onSelectProfile, onAddProfile)
 
         SectionLabel("Dispozitiv")
@@ -141,24 +138,25 @@ fun HomeScreen(
 }
 
 private fun greeting(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Bună dimineața,"
-    in 12..17 -> "Bună ziua,"
-    else -> "Bună seara,"
+    in 5..11 -> "Bună dimineața"
+    in 12..17 -> "Bună ziua"
+    else -> "Bună seara"
 }
 
 @Composable
 fun DeviceCard(state: ConnectionState, vitals: VitalsPacket?, onClick: () -> Unit) {
     val connected = state is ConnectionState.Connected
 
-    GradientCard(DeviceGradient, onClick = onClick) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    SurfaceCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Rounded.Bluetooth, Color.White, onGradient = true)
+            IconBadge(Icons.Rounded.Bluetooth, DeviceAccent)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("VitalSense", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                Text("Bluetooth • senzori purtabili", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                Text("VitalSense", style = MaterialTheme.typography.titleMedium)
+                Text("Bluetooth • senzori purtabili", style = MaterialTheme.typography.bodySmall, color = muted)
             }
-            Text("›", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Text("›", style = MaterialTheme.typography.headlineMedium, color = muted)
         }
         Spacer(Modifier.height(14.dp))
         val label = when (state) {
@@ -169,17 +167,15 @@ fun DeviceCard(state: ConnectionState, vitals: VitalsPacket?, onClick: () -> Uni
             else -> "Neconectat"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(label, Color.White, onGradient = true)
+            StatusPill(label, if (connected) ActivityAccent else muted)
             Spacer(Modifier.weight(1f))
             val v = vitals
             if (connected && v != null) {
-                Text(
-                    "♥ ${v.bpm?.roundToInt() ?: "--"}   O₂ ${v.spo2?.roundToInt() ?: "--"}%",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                )
+                Text("♥ ${v.bpm?.roundToInt() ?: "--"}", style = MaterialTheme.typography.titleMedium, color = Metric.PULSE.accent)
+                Spacer(Modifier.width(12.dp))
+                Text("O₂ ${v.spo2?.roundToInt() ?: "--"}%", style = MaterialTheme.typography.titleMedium, color = Metric.OXYGEN.accent)
             } else {
-                Text("Atinge pentru conectare", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+                Text("Atinge pentru conectare", style = MaterialTheme.typography.bodySmall, color = muted)
             }
         }
     }
